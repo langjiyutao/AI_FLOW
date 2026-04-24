@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aiflow-local-repro"
+version = "0.1.0"
+description = "Local SemantiCodec-based prototype for low-bandwidth audio communication."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "MIT" }
+authors = [
+  { name = "OpenAI Codex" }
+]
+dependencies = [
+  "numpy>=1.26",
+  "requests>=2.32",
+  "scipy>=1.11",
+  "soundfile>=0.12",
+  "socksio>=1.0.0",
+  "torch>=2.4",
+  "torchaudio>=2.4",
+  "semanticodec @ git+https://github.com/haoheliu/SemantiCodec-inference.git",
+]
+
+[project.scripts]
+aiflow-repro = "aiflow_local_repro.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aiflow_local_repro"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
