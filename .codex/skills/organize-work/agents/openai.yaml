@@ -1,0 +1,4 @@
+interface:
+  display_name: "整理工作"
+  short_description: "梳理项目现状、提炼优先级待办、整理交接摘要与下一步动作"
+  default_prompt: "Use $organize-work to summarize the current work, blockers, and next actions."

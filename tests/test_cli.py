@@ -122,3 +122,83 @@ def test_demo_writes_metrics_and_audio(tmp_path: Path):
     assert metrics["packet_duration_ms"] == 100
     assert metrics["theoretical_transfer_time_sec"] >= 0.2
     assert metrics["output_duration_sec"] == pytest.approx(1.2, abs=0.2)
+
+
+def test_compare_writes_semanticodec_and_opus_outputs(tmp_path: Path):
+    input_wav = tmp_path / "input.wav"
+    output_dir = tmp_path / "compare"
+    metrics_path = tmp_path / "compare.json"
+    write_test_tone(input_wav, duration_sec=1.2)
+
+    assert (
+        cli.main(
+            [
+                "compare",
+                str(input_wav),
+                "--output-dir",
+                str(output_dir),
+                "--metrics-json",
+                str(metrics_path),
+                "--device",
+                "cpu",
+                "--opus-bitrate-kbps",
+                "12",
+            ]
+        )
+        == 0
+    )
+
+    assert (output_dir / "semanticodec.wav").exists()
+    assert (output_dir / "semanticodec.tokens.npz").exists()
+    assert (output_dir / "opus.opus").exists()
+    assert (output_dir / "opus.wav").exists()
+    assert metrics_path.exists()
+
+    report = json.loads(metrics_path.read_text(encoding="utf-8"))
+    assert report["semanticodec"]["token_count"] > 0
+    assert report["opus"]["serialized_size_bytes"] > 0
+    assert "size_ratio_opus_over_semanticodec" in report["comparison"]
+
+
+def test_compare_sweep_writes_chart_and_table(tmp_path: Path):
+    input_wav = tmp_path / "input.wav"
+    output_dir = tmp_path / "sweep"
+    metrics_path = tmp_path / "sweep.json"
+    write_test_tone(input_wav, duration_sec=1.0)
+
+    assert (
+        cli.main(
+            [
+                "compare-sweep",
+                str(input_wav),
+                "--output-dir",
+                str(output_dir),
+                "--metrics-json",
+                str(metrics_path),
+                "--device",
+                "cpu",
+                "--opus-bitrate-kbps",
+                "2",
+                "4",
+                "6",
+            ]
+        )
+        == 0
+    )
+
+    assert metrics_path.exists()
+    assert (output_dir / "sweep.csv").exists()
+    assert (output_dir / "sweep.svg").exists()
+    assert (output_dir / "sweep.html").exists()
+    assert (output_dir / "input-reference.wav").exists()
+    assert (output_dir / "semanticodec.wav").exists()
+    assert (output_dir / "semanticodec.tokens.npz").exists()
+    assert (output_dir / "opus_2kbps" / "opus.opus").exists()
+    assert (output_dir / "opus_4kbps" / "opus.opus").exists()
+    assert (output_dir / "opus_6kbps" / "opus.opus").exists()
+
+    report = json.loads(metrics_path.read_text(encoding="utf-8"))
+    assert len(report["opus_sweep"]) == 3
+    html = (output_dir / "sweep.html").read_text(encoding="utf-8")
+    assert "Codec Sweep Listening Report" in html
+    assert "<audio controls" in html

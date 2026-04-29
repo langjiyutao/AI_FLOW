@@ -88,6 +88,64 @@ uv run aiflow-repro demo input.wav artifacts/demo.wav --channel-kbps 2.0 --laten
 
 这样方便你复查 token 序列和序列化大小。
 
+### 4. 和 Opus 做基线对比
+
+```bash
+uv run aiflow-repro compare input.wav --output-dir artifacts/compare --metrics-json artifacts/compare/report.json --channel-kbps 2.0 --latency-ms 200 --opus-bitrate-kbps 12
+```
+
+这个命令会同时输出：
+
+- `artifacts/compare/semanticodec.tokens.npz`
+- `artifacts/compare/semanticodec.wav`
+- `artifacts/compare/opus.opus`
+- `artifacts/compare/opus.wav`
+- `artifacts/compare/report.json`
+
+`report.json` 会包含两种方法的：
+
+- 文件大小
+- 有效码率
+- 编码/解码耗时
+- 给定链路带宽下的理论传输耗时
+- 相对 PCM16 的压缩比
+- 简单波形误差指标：`mae`、`rmse`、`snr_db`
+
+### 5. 批量扫 Opus 码率并画图
+
+主 CLI 方式：
+
+```bash
+uv run aiflow-repro compare-sweep input.wav --output-dir artifacts/compare-sweep --metrics-json artifacts/compare-sweep/report.json --opus-bitrate-kbps 2 4 6 8 12 --channel-kbps 2.0 --latency-ms 200
+```
+
+脚本方式：
+
+```bash
+uv run python scripts/compare_opus_sweep.py input.wav --output-dir artifacts/compare-sweep --metrics-json artifacts/compare-sweep/report.json --opus-bitrate-kbps 2 4 6 8 12 --channel-kbps 2.0 --latency-ms 200
+```
+
+这个批量扫参会生成：
+
+- `report.json`
+- `sweep.csv`
+- `sweep.svg`
+- `sweep.html`
+- 一份 `semanticodec` 输出
+- 每个 Opus 码率各自的 `opus` / `wav` 产物
+
+`sweep.svg` 是静态图，`sweep.html` 是可试听页面，打开后可以直接对比：
+
+- input reference
+- semanticodec 输出
+- 每个 Opus bitrate 的输出
+
+图表部分展示：
+
+- `bitrate -> 文件大小`
+- `bitrate -> 编码/解码耗时`
+- `bitrate -> 理论传输时间`
+
 ## 输出指标
 
 `metrics.json` 默认包含：

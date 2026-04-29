@@ -68,3 +68,40 @@ def build_demo_metrics(
         packet_count=packet_count,
         packet_duration_ms=packet_duration_ms,
     )
+
+
+def build_codec_metrics(
+    *,
+    input_duration_sec: float,
+    output_duration_sec: float,
+    serialized_size_bytes: int,
+    encode_time_sec: float,
+    decode_time_sec: float,
+    theoretical_transfer_time_sec: float,
+    channel_kbps: float,
+    latency_ms: int,
+    **extra_fields,
+) -> dict[str, float | int | str]:
+    effective_bitrate_kbps = 0.0
+    if input_duration_sec > 0:
+        effective_bitrate_kbps = serialized_size_bytes * 8 / input_duration_sec / 1000.0
+
+    raw_pcm16_bytes = int(input_duration_sec * TARGET_SAMPLE_RATE * PCM_SAMPLE_WIDTH_BYTES)
+    compression_ratio = 0.0
+    if serialized_size_bytes > 0:
+        compression_ratio = raw_pcm16_bytes / serialized_size_bytes
+
+    metrics: dict[str, float | int | str] = {
+        "input_duration_sec": input_duration_sec,
+        "output_duration_sec": output_duration_sec,
+        "serialized_size_bytes": serialized_size_bytes,
+        "effective_bitrate_kbps": effective_bitrate_kbps,
+        "compression_ratio_vs_pcm16": compression_ratio,
+        "encode_time_sec": encode_time_sec,
+        "decode_time_sec": decode_time_sec,
+        "theoretical_transfer_time_sec": theoretical_transfer_time_sec,
+        "channel_kbps": channel_kbps,
+        "latency_ms": latency_ms,
+    }
+    metrics.update(extra_fields)
+    return metrics

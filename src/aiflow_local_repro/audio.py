@@ -37,6 +37,51 @@ def _resample(samples: np.ndarray, sample_rate: int, target_sample_rate: int) ->
     return resample_poly(samples, target_sample_rate, sample_rate).astype(np.float32)
 
 
+def _prepare_waveform_array(
+    path: str | Path,
+    target_sample_rate: int = TARGET_SAMPLE_RATE,
+) -> np.ndarray:
+    samples, sample_rate = sf.read(str(Path(path).expanduser().resolve()), always_2d=False)
+    mono = _to_mono(np.asarray(samples))
+    return _resample(mono, int(sample_rate), target_sample_rate)
+
+
+def waveform_error_metrics(
+    reference_path: str | Path,
+    candidate_path: str | Path,
+    target_sample_rate: int = TARGET_SAMPLE_RATE,
+) -> dict[str, float]:
+    """Compute simple aligned waveform error metrics for quick codec comparisons."""
+
+    reference = _prepare_waveform_array(reference_path, target_sample_rate=target_sample_rate)
+    candidate = _prepare_waveform_array(candidate_path, target_sample_rate=target_sample_rate)
+    sample_count = min(reference.shape[0], candidate.shape[0])
+    if sample_count <= 0:
+        raise ValueError("Reference and candidate audio must both contain samples.")
+
+    reference = reference[:sample_count]
+    candidate = candidate[:sample_count]
+    error = reference - candidate
+
+    mae = float(np.mean(np.abs(error)))
+    rmse = float(np.sqrt(np.mean(np.square(error))))
+    noise_power = float(np.mean(np.square(error)))
+    signal_power = float(np.mean(np.square(reference)))
+    if noise_power == 0.0:
+        snr_db = float("inf")
+    elif signal_power == 0.0:
+        snr_db = float("-inf")
+    else:
+        snr_db = float(10.0 * np.log10(signal_power / noise_power))
+
+    return {
+        "aligned_sample_count": int(sample_count),
+        "mae": mae,
+        "rmse": rmse,
+        "snr_db": snr_db,
+    }
+
+
 @contextmanager
 def normalized_audio_file(
     input_path: str | Path,
